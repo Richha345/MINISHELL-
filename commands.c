@@ -1,0 +1,116 @@
+#include "shell.h"
+/*builtin commands*/
+	char *builtins[] = {"echo", "printf", "read", "cd", "pwd", "pushd", "popd", "dirs", "let", "eval",
+						"set", "unset", "export", "declare", "typeset", "readonly", "getopts", "source",
+						"exit", "exec", "shopt", "caller", "true", "type", "hash", "bind", "help", NULL};
+
+void extract_external_commands(char *external_cmd[])
+{
+	//step 1: open a file in read mode and read till \n
+	//step 2: take a length of a first command
+	//step 3: allocate a col memory based on the length
+	//step 4: store the cmd[] in external_cmd[][]
+	int fd=open("external_cmd.txt",O_RDONLY);
+	char ch,buff[50];
+	int i=0,j=0;
+	while(read(fd,&ch,1)==1)
+	{
+		if(ch=='\n')
+		{
+			buff[i]='\0';
+			external_cmd[j]=malloc(strlen(buff)+1);
+			strcpy(external_cmd[j],buff);
+			i=0;
+			j++;
+		}
+		else
+		{
+			buff[i++]=ch;
+		}
+	}
+	if(i>0)
+	{
+		buff[i]='\0';
+		external_cmd[j]=malloc(strlen(buff)+1);
+		strcpy(external_cmd[j],buff);
+		j++;		
+	}
+	external_cmd[j]=NULL;
+}
+char *get_command(char *input_str)
+{
+	char buff[50];
+	sscanf(input_str,"%s",buff);
+	char *command=malloc(strlen(buff)+1);
+	strcpy(command,buff);
+	return command;
+}
+int check_command_type(char *cmd)
+{
+	for(int i=0;builtins[i]!=NULL;i++)
+	{
+		if(strcmp(cmd,builtins[i])==0)
+		{
+			return BUILTIN;
+		}
+	}
+	for(int i=0;external_cmd[i]!=NULL;i++)
+	{
+		if(strcmp(cmd,external_cmd[i])==0)
+		{
+			return EXTERNAL;
+		}
+	}
+	return NO_COMMAND;
+}
+
+void execute_internal_commands(char *input_str)
+{
+	if(strncmp(input_str,"cd ",3)==0)
+	{
+		chdir(input_str+3);
+	}
+	else if(strcmp(input_str,"pwd")==0)
+	{
+		char buff[50];
+		getcwd(buff,50);
+		printf("%s\n",buff);
+	}
+	else if(strcmp(input_str,"exit")==0)
+	{
+		exit(0);
+	}
+}
+void execute_external_commands(char *input_str)
+{
+	// //convert input string 1d array to 2d array
+	// //check the pipe is present or not
+	// //pipe is not present
+	// execvp(arr[0],arr);
+	// //pipe is present
+	// write a npipe logic
+	int j=0,argc=0;
+	char buff[50],*argv[50];
+	for(int i=0;input_str[i]!=0;i++)
+	{
+		if(input_str[i]=='\n')
+		{
+			buff[j]='\0';
+			argv[argc]=malloc(strlen(buff)+1);
+			strcpy(argv[argc],buff);
+			argc++;
+			j=0;
+		}
+		else
+		{
+			buff[j++]=input_str[i];
+		}
+	}
+	if(j>0)
+	{
+		buff[j]='\0';
+		argv[argc]=malloc(strlen(buff)+1);
+		strcpy(argv[argc],buff);
+		argc++;
+	}
+}
