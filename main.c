@@ -1,6 +1,6 @@
 #include<stdio.h>
 #include "shell.h"
-char prompt[]="minishell$: ";
+char prompt[]="minishell:";
 char input_str[25];
 int main()
 {

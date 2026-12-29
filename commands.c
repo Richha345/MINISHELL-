@@ -54,6 +54,7 @@ int check_command_type(char *cmd)
 			return BUILTIN;
 		}
 	}
+	extern char *external_cmd[];
 	for(int i=0;external_cmd[i]!=NULL;i++)
 	{
 		if(strcmp(cmd,external_cmd[i])==0)
@@ -93,7 +94,7 @@ void execute_external_commands(char *input_str)
 	char buff[50],*argv[50];
 	for(int i=0;input_str[i]!=0;i++)
 	{
-		if(input_str[i]=='\n')
+		if(input_str[i]==' ')
 		{
 			buff[j]='\0';
 			argv[argc]=malloc(strlen(buff)+1);
@@ -112,5 +113,62 @@ void execute_external_commands(char *input_str)
 		argv[argc]=malloc(strlen(buff)+1);
 		strcpy(argv[argc],buff);
 		argc++;
+	}
+	argv[argc]=NULL;
+	int pipe_flag=0,cmd_size=1,cmd_index[50];
+	cmd_index[0]=0;
+	for(int i=0;i<argc;i++)
+	{
+		if(strcmp(argv[i],"|")==0)
+		{
+			pipe_flag=1;
+			argv[i]=NULL;
+			cmd_index[cmd_size++]=i+1;
+		}
+	}
+	if(pipe_flag==0)
+	{
+		execvp(argv[0],argv);
+	}
+	else
+	{
+		int stdin = dup(0);
+		int stdout = dup(1);
+		int fd[2];
+		for(int i=0;i<cmd_size;i++)
+		{
+			if(i<cmd_size-1)
+			{
+				if(pipe(fd)==-1)
+				{
+					printf("Unable to create pipe");
+					return ;
+				}
+			}
+			int pid=fork();
+			if(pid>0)
+			{
+				if(i<cmd_size-1)
+				{
+					close(fd[1]);
+					dup2(fd[0],0);
+					close(fd[0]);
+				}
+				wait(NULL);
+			}
+			else if(pid==0)
+			{
+				if(i<cmd_size-1)
+				{
+					close(fd[0]);
+					dup2(fd[1],1);
+				}
+				execvp(argv[cmd_index[i]],argv+cmd_index[i]);
+			}
+		}
+		dup2(stdin,0);
+		dup2(stdout,1);
+		close(stdin);
+		close(stdout);
 	}
 }
