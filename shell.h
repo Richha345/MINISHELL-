@@ -12,7 +12,7 @@
 #include <signal.h>
 #include <sys/wait.h>
  
-
+//=====================================================================================================================//
 #define BUILTIN		1
 #define EXTERNAL	2
 #define NO_COMMAND  3
@@ -25,7 +25,7 @@
 #define ANSI_COLOR_CYAN    "\x1b[36m"
 #define ANSI_COLOR_RESET   "\x1b[0m"
 
-
+//=====================================================================================================================//
 void scan_input(char *prompt, char *input_string);
 char *get_command(char *input_string);
 
@@ -37,5 +37,5 @@ void execute_internal_commands(char *input_string);
 void execute_external_commands(char *input_string);
 void signal_handler(int sig_num);
 void extract_external_commands(char **external_commands);
-
+//================================================================================================================================//
 #endif

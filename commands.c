@@ -4,6 +4,7 @@
 						"set", "unset", "export", "declare", "typeset", "readonly", "getopts", "source",
 						"exit", "exec", "shopt", "caller", "true", "type", "hash", "bind", "help", NULL};
 
+//============================================================================================================================//
 void extract_external_commands(char *external_cmd[])
 {
 	//step 1: open a file in read mode and read till \n
@@ -37,6 +38,7 @@ void extract_external_commands(char *external_cmd[])
 	}
 	external_cmd[j]=NULL;
 }
+//=============================================================================================================//
 char *get_command(char *input_str)
 {
 	char buff[50];
@@ -45,6 +47,7 @@ char *get_command(char *input_str)
 	strcpy(command,buff);
 	return command;
 }
+//================================================================================================================//
 int check_command_type(char *cmd)
 {
 	for(int i=0;builtins[i]!=NULL;i++)
@@ -64,7 +67,7 @@ int check_command_type(char *cmd)
 	}
 	return NO_COMMAND;
 }
-
+//===============================================================================================================//
 void execute_internal_commands(char *input_str)
 {
 	if(strncmp(input_str,"cd ",3)==0)
@@ -81,7 +84,46 @@ void execute_internal_commands(char *input_str)
 	{
 		exit(0);
 	}
+	/*4>echo $$
+	5>echo $?
+	6>echo $SHELL
+	7>jobs
+	8>fg
+	9>bg*/
+
+	//check the input_str contains echo$$ or not
+	//if it is echo $$
+
+		getpid();
+	//check the input_str contains echo $? or not
+	//if it is echo $?
+
+		WEXITSTATUS(&status);
+	//check the input_str contains echo $SHELL or not
+	//if is echo $SHELL
+
+		printf->getenv("shell");
+
+	//check the input_str contains jobs or not
+	//if it is jobs
+
+		print_list();
+	//check the input_str contains fg or not
+	//if it is fg
+
+		kill(head -> pid, SIGCONT);
+		waitpid(head -> pid, &status, WUNTRACED);
+		delete_first();
+
+	//check the input_str contains bg or not
+	//if it is bg
+
+		kill(haed-> pid, SIGCONT);
+		signal(SIGCHILD,signal_handler);
+		delete_first();
+
 }
+//========================================================================================================//
 void execute_external_commands(char *input_str)
 {
 	// //convert input string 1d array to 2d array
@@ -172,3 +214,4 @@ void execute_external_commands(char *input_str)
 		close(stdout);
 	}
 }
+//=======================================================================================================//

@@ -2,7 +2,7 @@
 int pid;
 char *external_cmd[152];
 extern char prompt[];
-
+//====================================================================================================================//
 void display_prompt(char *prompt)
 {
     char pwd_buff[50];
@@ -12,6 +12,7 @@ void display_prompt(char *prompt)
     printf("$ ");
     fflush(stdout);
 }
+//=========================================================================================================================//
 void signal_handler(int signum)
 {
     if(signum == SIGINT)
@@ -19,7 +20,16 @@ void signal_handler(int signum)
         printf("\n");
         display_prompt(prompt);
     }
+    else
+    {
+        insert_first();//store all the stoopped proc in the SLL
+    }
+    else if(signum==SIGCHILD)
+    {
+        //how to clear the resources ?
+    }
 }
+//============================================================================================================================================//
 void scan_input(char *prompt,char *input_str)
 {
     signal(SIGINT,signal_handler);
@@ -58,6 +68,8 @@ void scan_input(char *prompt,char *input_str)
                 pid=fork();
                 if (pid>0)
                 {
+                    //parent 
+                    waitpid(pid,&status,WUNTRACED);
                     wait(NULL);
                 }
                 else if (pid==0)
@@ -75,3 +87,4 @@ void scan_input(char *prompt,char *input_str)
         pid=0;
     }
 }
+//===========================================================================================================================================//
