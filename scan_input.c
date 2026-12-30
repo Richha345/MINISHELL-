@@ -2,7 +2,9 @@
 int pid;
 char *external_cmd[152];
 extern char prompt[];
-/-----------------------------------------------------------------------------------------------------------/
+extern char input_str[];
+int status;
+//-----------------------------------------------------------------------------------------------------------//
 void display_prompt(char *prompt)
 {
     char pwd_buff[50];
@@ -10,26 +12,28 @@ void display_prompt(char *prompt)
     printf(ANSI_COLOR_GREEN "%s~" ANSI_COLOR_RESET,prompt);
     printf(ANSI_COLOR_BLUE "%s" ANSI_COLOR_RESET,pwd_buff);
     printf("$ ");
-    fflush(stdout);
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
 void signal_handler(int signum)
 {
-    if(signum == SIGINT)
+    if(signum == SIGINT && pid == 0)
     {
         printf("\n");
         display_prompt(prompt);
+        fflush(stdout);
     }
-    else
+    else if(signum == SIGTSTP)
     {
-        insert_first();//store all the stoopped proc in the SLL
+        if(pid>0)
+        {
+            insert_stopped_jobs(pid,input_str);
+        }
     }
-    else if(signum==SIGCHILD)
+    else if(signum == SIGCHLD)
     {
-        //how to clear the resources ?
     }
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
 void scan_input(char *prompt,char *input_str)
 {
     signal(SIGINT,signal_handler);
@@ -64,13 +68,10 @@ void scan_input(char *prompt,char *input_str)
             }
             else if(ret == EXTERNAL)
             {
-                //logic for external cmd
                 pid=fork();
                 if (pid>0)
                 {
-                    //parent 
                     waitpid(pid,&status,WUNTRACED);
-                    wait(NULL);
                 }
                 else if (pid==0)
                 {
@@ -87,4 +88,4 @@ void scan_input(char *prompt,char *input_str)
         pid=0;
     }
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//

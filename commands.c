@@ -2,15 +2,17 @@
 /*builtin commands*/
 	char *builtins[] = {"echo", "printf", "read", "cd", "pwd", "pushd", "popd", "dirs", "let", "eval",
 						"set", "unset", "export", "declare", "typeset", "readonly", "getopts", "source",
-						"exit", "exec", "shopt", "caller", "true", "type", "hash", "bind", "help", NULL};
+						"exit", "exec", "shopt", "caller", "true", "type", "hash", "bind", "help","jobs","fg", "bg", NULL};
 
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
+stopped_jobs *head=NULL;
+stopped_jobs *tail=NULL;
+
+extern int status;
+
+//-----------------------------------------------------------------------------------------------------------//
 void extract_external_commands(char *external_cmd[])
 {
-	//step 1: open a file in read mode and read till \n
-	//step 2: take a length of a first command
-	//step 3: allocate a col memory based on the length
-	//step 4: store the cmd[] in external_cmd[][]
 	int fd=open("external_cmd.txt",O_RDONLY);
 	char ch,buff[50];
 	int i=0,j=0;
@@ -38,7 +40,7 @@ void extract_external_commands(char *external_cmd[])
 	}
 	external_cmd[j]=NULL;
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
 char *get_command(char *input_str)
 {
 	char buff[50];
@@ -47,7 +49,7 @@ char *get_command(char *input_str)
 	strcpy(command,buff);
 	return command;
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
 int check_command_type(char *cmd)
 {
 	for(int i=0;builtins[i]!=NULL;i++)
@@ -67,7 +69,7 @@ int check_command_type(char *cmd)
 	}
 	return NO_COMMAND;
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
 void execute_internal_commands(char *input_str)
 {
 	if(strncmp(input_str,"cd ",3)==0)
@@ -84,54 +86,41 @@ void execute_internal_commands(char *input_str)
 	{
 		exit(0);
 	}
-	/*4>echo $$
-	5>echo $?
-	6>echo $SHELL
-	7>jobs
-	8>fg
-	9>bg*/
-
-	//check the input_str contains echo$$ or not
-	//if it is echo $$
-
-		getpid();
-	//check the input_str contains echo $? or not
-	//if it is echo $?
-
-		WEXITSTATUS(&status);
-	//check the input_str contains echo $SHELL or not
-	//if is echo $SHELL
-
-		printf->getenv("shell");
-
-	//check the input_str contains jobs or not
-	//if it is jobs
-
-		print_list();
-	//check the input_str contains fg or not
-	//if it is fg
-
+	else if(strcmp(input_str,"echo $$")==0)
+	{
+		printf("%d\n",getpid());
+	}
+	else if(strcmp(input_str,"echo $?")==0)
+	{
+		printf("%d\n",WEXITSTATUS(status));
+	}
+	else if(strcmp(input_str,"echo $SHELL")==0)
+	{
+		printf("%s\n",getenv("SHELL"));
+	}
+	else if(strcmp(input_str,"jobs")==0)
+	{
+		display_stopped_jobs();
+	}
+	else if(strcmp(input_str,"bg")==0)
+	{
+		
+		kill(head-> pid, SIGCONT);
+		signal(SIGCHLD,signal_handler);
+		delete_stopped_jobs();
+	}
+	else if(strcmp(input_str,"fg")==0)
+	{
 		kill(head -> pid, SIGCONT);
 		waitpid(head -> pid, &status, WUNTRACED);
-		delete_first();
 
-	//check the input_str contains bg or not
-	//if it is bg
-
-		kill(haed-> pid, SIGCONT);
-		signal(SIGCHILD,signal_handler);
-		delete_first();
-
+		if(WIFEXITED(status) || WIFSIGNALED(status))
+			delete_stopped_jobs();
+	}
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------/
 void execute_external_commands(char *input_str)
 {
-	// //convert input string 1d array to 2d array
-	// //check the pipe is present or not
-	// //pipe is not present
-	// execvp(arr[0],arr);
-	// //pipe is present
-	// write a npipe logic
 	int j=0,argc=0;
 	char buff[50],*argv[50];
 	for(int i=0;input_str[i]!=0;i++)
@@ -214,4 +203,52 @@ void execute_external_commands(char *input_str)
 		close(stdout);
 	}
 }
-/-----------------------------------------------------------------------------------------------------------/
+//-----------------------------------------------------------------------------------------------------------//
+void display_stopped_jobs()
+{
+	if(head==NULL)
+	{
+		printf("No stopped jobs\n");
+		return;
+	}
+	stopped_jobs *temp=tail;
+	while(temp!=NULL)
+	{
+		printf("%s\n",temp->cmd);
+		temp=temp->prev;
+	}
+}
+//-----------------------------------------------------------------------------------------------------------//
+int insert_stopped_jobs(int pid,char *input_str)
+{
+	stopped_jobs *new_job=malloc(sizeof(stopped_jobs));
+	new_job->pid=pid;
+	strcpy(new_job->cmd,input_str);
+	new_job->next=NULL;
+	new_job->prev=NULL;
+	if(head==NULL)
+	{
+		head=new_job;
+		tail=new_job;
+		return 0;
+	}
+	head->prev = new_job;
+	new_job->next = head;
+	head = new_job;
+	return 0;
+}
+//-----------------------------------------------------------------------------------------------------------//
+void delete_stopped_jobs()
+{
+	if(head==NULL)
+		return;
+	stopped_jobs *temp = head;
+	head=temp->next;
+	if(head!=NULL)
+		head->prev=NULL;
+	else
+		tail = NULL;
+	free(temp);
+	return;
+}
+//-----------------------------------------------------------------------------------------------------------//
