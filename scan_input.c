@@ -4,15 +4,7 @@ char *external_cmd[152];
 extern char prompt[];
 extern char input_str[];
 int status;
-//-----------------------------------------------------------------------------------------------------------//
-void display_prompt(char *prompt)
-{
-    char pwd_buff[50];
-	getcwd(pwd_buff,50);
-    printf(ANSI_COLOR_GREEN "%s~" ANSI_COLOR_RESET,prompt);
-    printf(ANSI_COLOR_BLUE "%s" ANSI_COLOR_RESET,pwd_buff);
-    printf("$ ");
-}
+
 //-----------------------------------------------------------------------------------------------------------//
 void signal_handler(int signum)
 {
@@ -22,70 +14,118 @@ void signal_handler(int signum)
         display_prompt(prompt);
         fflush(stdout);
     }
-    else if(signum == SIGTSTP)
+    /*else if(signum == SIGTSTP)
     {
-        if(pid>0)
+        if(pid > 0)
         {
-            insert_stopped_jobs(pid,input_str);
+            printf("\n[%d] stopped          %s\n",job_id,input_string);
+            insert_jobs_cmds(pid,input_string);
+            job_id++;
         }
+
     }
     else if(signum == SIGCHLD)
     {
-    }
+        int child_pid;
+        while((child_pid = waitpid(-1, &status, WNOHANG)) > 0)
+        {
+            stopped_jobs *temp = head;
+            while(temp != NULL)
+            {
+                if(temp->pid == child_pid)
+                {
+                    if(WIFEXITED(status) || WIFSIGNALED(status))
+                    {
+                        temp->status = DONE;
+                    }
+                    break;
+                }
+                temp = temp->next;
+            }
+        }
+    }*/
 }
 //-----------------------------------------------------------------------------------------------------------//
-void scan_input(char *prompt,char *input_str)
+
+void scan_input(char *prompt, char *input_str)
 {
-    signal(SIGINT,signal_handler);
-    signal(SIGTSTP,signal_handler);
+    signal(SIGINT, signal_handler);
+    signal(SIGTSTP, SIG_IGN);
+
     extract_external_commands(external_cmd);
+
     while(1)
     {
         display_prompt(prompt);
-        scanf(" %[^\n]",input_str);
 
-        if(strncmp(input_str,"PS1=",4)==0)
+        if(scanf(" %[^\n]", input_str) != 1)
+            continue;
+
+        if(strncmp(input_str, "PS1=", 4) == 0)
         {
-            if(strchr(input_str,' ')!=NULL)
+            if(strchr(input_str, ' ') != NULL)
             {
                 printf("Error: ");
                 continue;
             }
-            strcpy(prompt,input_str+4);
+
+            strcpy(prompt, input_str + 4);
         }
         else
         {
-            char *cmd=get_command(input_str);
-            if(strcmp(cmd,"clear")==0)
+            char *cmd = get_command(input_str);
+
+            if(cmd == NULL)
             {
-                system(cmd);
+                printf("NO COMMANDS\n");
                 continue;
             }
-            int ret=check_command_type(cmd);
+
+            if(strcmp(cmd, "clear") == 0)
+            {
+                system(cmd);
+                free(cmd);
+                continue;
+            }
+
+            int ret = check_command_type(cmd);
+
             if(ret == BUILTIN)
             {
                 execute_internal_commands(input_str);
             }
             else if(ret == EXTERNAL)
             {
-                pid=fork();
-                if (pid>0)
+                pid = fork();
+
+                if(pid > 0)
                 {
-                    waitpid(pid,&status,WUNTRACED);
+                    int child_ret;
+
+                    child_ret = waitpid(pid, &status, WUNTRACED);
+
+                    if(child_ret > 0 && WIFSTOPPED(status))
+                    {
+                        insert_stopped_jobs(pid, input_str);
+                    }
                 }
-                else if (pid==0)
+                else if(pid == 0)
                 {
-                    signal(SIGINT,SIG_DFL);
-                    signal(SIGTSTP,SIG_DFL);
+                    signal(SIGINT, SIG_DFL);
+                    signal(SIGTSTP, SIG_DFL);
+
                     execute_external_commands(input_str);
+                    exit(1);
                 }
             }
             else
             {
                 printf("NO COMMANDS\n");
             }
+
+            free(cmd);
         }
-        pid=0;
+
+        pid = 0;
     }
 }
-//-----------------------------------------------------------------------------------------------------------//

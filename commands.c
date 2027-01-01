@@ -9,6 +9,18 @@ stopped_jobs *head=NULL;
 stopped_jobs *tail=NULL;
 
 extern int status;
+int job_id=0;
+
+//-----------------------------------------------------------------------------------------------------------//
+
+void display_prompt(char *prompt)
+{
+	char curr_directory[50];
+		getcwd(curr_directory,50);
+        printf(ANSI_COLOR_GREEN "%s~" ANSI_COLOR_RESET,prompt);
+        printf(ANSI_COLOR_BLUE "%s" ANSI_COLOR_RESET,curr_directory);
+        printf("$ ");
+}
 
 //-----------------------------------------------------------------------------------------------------------//
 void extract_external_commands(char *external_cmd[])
@@ -102,20 +114,35 @@ void execute_internal_commands(char *input_str)
 	{
 		display_stopped_jobs();
 	}
-	else if(strcmp(input_str,"bg")==0)
-	{
-		
-		kill(head-> pid, SIGCONT);
-		signal(SIGCHLD,signal_handler);
-		delete_stopped_jobs();
-	}
 	else if(strcmp(input_str,"fg")==0)
 	{
-		kill(head -> pid, SIGCONT);
-		waitpid(head -> pid, &status, WUNTRACED);
+		if(tail == NULL)
+		{
+			printf("No stopped jobs\n");
+			return;
+		}
+
+		stopped_jobs *temp = tail;
+		printf("%s\n",temp->cmd);
+		kill(temp->pid,SIGCONT);
+		waitpid(temp->pid,&status,WUNTRACED);
 
 		if(WIFEXITED(status) || WIFSIGNALED(status))
-			delete_stopped_jobs();
+		{
+			delete_stopped_jobs(temp);
+		}
+	}
+	else if(strcmp(input_str,"bg")==0)
+	{
+		if(tail == NULL)
+		{
+			printf("No stopped jobs\n");
+			return;
+		}
+
+		stopped_jobs *temp = tail;
+		printf("%s &\n",temp->cmd);
+		kill(temp->pid,SIGCONT);
 	}
 }
 //-----------------------------------------------------------------------------------------------------------/
@@ -238,17 +265,23 @@ int insert_stopped_jobs(int pid,char *input_str)
 	return 0;
 }
 //-----------------------------------------------------------------------------------------------------------//
-void delete_stopped_jobs()
+void delete_stopped_jobs(stopped_jobs *temp)
 {
-	if(head==NULL)
-		return;
-	stopped_jobs *temp = head;
-	head=temp->next;
-	if(head!=NULL)
-		head->prev=NULL;
-	else
-		tail = NULL;
-	free(temp);
-	return;
+    if(temp == NULL)
+        return;
+
+    if(temp == head)
+        head = temp->next;
+
+    if(temp == tail)
+        tail = temp->prev;
+
+    if(temp->prev != NULL)
+        temp->prev->next = temp->next;
+
+    if(temp->next != NULL)
+        temp->next->prev = temp->prev;
+
+    free(temp);
 }
 //-----------------------------------------------------------------------------------------------------------//

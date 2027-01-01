@@ -48,6 +48,7 @@ void signal_handler(int sig_num);
 void extract_external_commands(char **external_commands);
 void display_stopped_jobs();
 int insert_stopped_jobs(int pid,char *input_string);
-void delete_stopped_jobs();
+void delete_stopped_jobs(stopped_jobs *temp);
+void display_prompt(char *prompt);
 //-----------------------------------------------------------------------------------------------------------//
 #endif
